@@ -12,10 +12,11 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 SRC = os.path.join(ROOT, "src")
 WEB = os.path.join(ROOT, "web")
 # Import-order matters: store+formatting before finance_engine; router/conversation
-# before orchestrator; schemas before service/app.
+# before orchestrator; schemas before service/api.
 MODULES = ["mock_data", "financial_store", "formatting", "finance_engine", "llm",
            "agents", "judge", "router", "conversation", "orchestrator", "schemas",
-           "service", "api", "app"]
+           "service", "api"]
+WEB_FILES = ["index.html", "style.css", "app.js"]
 
 
 def code(src):
@@ -50,8 +51,8 @@ cells.append(code(
     "!pip uninstall -y bitsandbytes -q 2>/dev/null\n"
     "!pip install -q -U \"transformers>=5.5.0\" \"accelerate>=1.0.0\"\n"
     "!pip install -q --no-cache-dir \"bitsandbytes==0.48.2\"\n"
-    "# API layer (FastAPI serves the static SPA) + gradio (used ONLY for its public tunnel)\n"
-    "!pip install -q \"fastapi>=0.115\" \"uvicorn>=0.30\" \"pydantic>=2.7\" \"gradio>=5\""))
+    "# API layer: FastAPI + uvicorn serve the single-page web app in web/.\n"
+    "!pip install -q \"fastapi>=0.115\" \"uvicorn>=0.30\" \"pydantic>=2.7\""))
 cells.append(code(
     "# Verify versions + that bitsandbytes actually loaded its CUDA backend.\n"
     "import torch, transformers, accelerate\n"
@@ -76,6 +77,16 @@ for mod in MODULES:
     with open(os.path.join(SRC, f"{mod}.py")) as f:
         body = f.read()
     cells.append(code([f"%%writefile {mod}.py\n"] + body.splitlines(keepends=True)))
+
+cells.append(md(
+    "### 2b. Web app (single-page UI)\n"
+    "The premium SPA lives in `web/` and is served by FastAPI. Written to disk "
+    "here so `api.py` (which mounts `web/`) can serve it -- no build step, no npm."))
+cells.append(code("import os; os.makedirs('web', exist_ok=True)"))
+for wf in WEB_FILES:
+    with open(os.path.join(WEB, wf)) as f:
+        body = f.read()
+    cells.append(code([f"%%writefile web/{wf}\n"] + body.splitlines(keepends=True)))
 
 
 cells.append(md(
@@ -176,21 +187,48 @@ cells.append(code(
     "    print('   ->', adv.answer[:120].replace(chr(10), ' '))"))
 
 cells.append(md(
-    "## 9. Launch the web app (Gradio) + public URL\n"
-    "The Gradio app has three tabs: **AI Advisor** (multi-turn chat + agent/Judge "
-    "panel), **Dashboard** (deterministic snapshot), and **Edit Data** (edit your "
-    "profile + transaction/bill/investment tables). Edits write to the store, so the "
-    "engine and the next Gemma answer use the new values immediately -- no restart.\n\n"
-    "It reuses the model loaded in Section 3 via `service.set_orchestrator` "
-    "(**no second load**), and `share=True` prints a public `…gradio.live` URL to "
-    "open and record for the demo video."))
+    "## 9. Launch the web app (FastAPI SPA) + public URL\n"
+    "The single-page app has an **Overview** dashboard, **AI Advisor** (multi-turn "
+    "chat with a live agent-trace + Judge panel), section views for Cash Flow / "
+    "Bills / Loans / Investments / CIBIL / Fraud, and an **Edit financial data** "
+    "drawer. Edits write to the store, so the engine and the next Gemma answer use "
+    "the new values immediately -- no restart.\n\n"
+    "FastAPI serves the SPA from `web/` and reuses the model loaded in Section 3 via "
+    "`service.set_orchestrator` (**no second load**). A token-free **cloudflared** "
+    "quick tunnel prints a public `…trycloudflare.com` URL to open and record for "
+    "the demo video. (Requires Internet ON.)"))
 cells.append(code(
-    "import service, app\n"
+    "# One-time: grab the cloudflared binary for a token-free public tunnel.\n"
+    "import os\n"
+    "if not os.path.exists('cloudflared'):\n"
+    "    !wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O cloudflared\n"
+    "    !chmod +x cloudflared\n"
+    "print('cloudflared ready')"))
+cells.append(code(
+    "import threading, time, uvicorn, service\n"
     "from orchestrator import Orchestrator\n"
     "# Reuse the Gemma 4 model loaded above -- no second load.\n"
     "service.set_orchestrator(Orchestrator(backend, use_judge=True, max_iterations=2))\n"
-    "print('health:', service.health())\n"
-    "app.build().launch(share=True)   # prints a public https://xxxx.gradio.live URL"))
+    "import api  # imports AFTER web/ is on disk, so StaticFiles mounts the SPA\n"
+    "def _serve():\n"
+    "    uvicorn.run(api.app, host='127.0.0.1', port=8000, log_level='warning')\n"
+    "threading.Thread(target=_serve, daemon=True).start()\n"
+    "time.sleep(4)\n"
+    "print('health:', service.health())"))
+cells.append(code(
+    "import subprocess, re\n"
+    "# Open the quick tunnel and print the first trycloudflare.com URL it emits.\n"
+    "proc = subprocess.Popen(\n"
+    "    ['./cloudflared', 'tunnel', '--url', 'http://127.0.0.1:8000', '--no-autoupdate'],\n"
+    "    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)\n"
+    "public_url = None\n"
+    "for line in proc.stdout:\n"
+    "    m = re.search(r'https://[-a-z0-9]+\\.trycloudflare\\.com', line)\n"
+    "    if m:\n"
+    "        public_url = m.group(0)\n"
+    "        break\n"
+    "print('\\n>>> OPEN YOUR APP:', public_url)\n"
+    "print('(keep this cell running -- the tunnel stays up while the process lives)')"))
 
 nb = {"cells": cells,
       "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python",

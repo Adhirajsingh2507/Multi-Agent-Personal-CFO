@@ -1,7 +1,8 @@
-"""Shared service layer: one loaded model, reused by both the API and the UI.
+"""Shared service layer: one loaded model, reused across the app.
 
-Both api.py (FastAPI) and app.py (Gradio) import from here, so the Gemma backend
-loads exactly once and no financial calculation is duplicated outside the engine.
+api.py (FastAPI, which also serves the SPA in web/) imports from here, so the
+Gemma backend loads exactly once and no financial calculation is duplicated
+outside the engine.
 
 Backend selection via env GEMMA_BACKEND:
     auto          -> transformers if a GPU is visible, else echo   (default)

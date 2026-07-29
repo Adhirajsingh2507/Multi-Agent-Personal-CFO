@@ -78,8 +78,8 @@ flows straight back into the engine.
 | `llm.py` | Swappable Gemma client (`transformers` 4-bit / fp16 fallback, `echo`, `demo`); tool-call parser; special-token `scrub` |
 | `schemas.py` | Pydantic validation for all edits |
 | `service.py` | Shared singleton (one loaded model); session helpers; dashboard cache keyed by data version; strips raw reasoning |
-| `api.py` | FastAPI REST layer (optional): `/advise`, `/dashboard`, `/financial-data` CRUD, `/conversation/*` |
-| `app.py` | **Gradio UI**: AI Advisor (multi-turn) · Dashboard · Edit Data (editable tables) |
+| `api.py` | FastAPI REST layer + serves the SPA: `/advise`, `/dashboard`, `/financial-data` CRUD, `/conversation/*` |
+| `web/` | **Single-page web app**: AI Advisor (multi-turn) · Dashboard sections · Edit-data drawer (no build step) |
 
 ---
 
@@ -140,9 +140,10 @@ explanation follow-up = **1**; fraud = **1**.
 
 - **Model:** `google/gemma-4-12B-it`, 4-bit NF4 on Kaggle **T4×2** (fp16 sharded
   fallback if bitsandbytes is unhealthy). Loads **once** via `service.set_orchestrator`.
-- **UI:** Gradio, `launch(share=True)` → public `…gradio.live` URL.
+- **UI:** FastAPI (`uvicorn`) serves the `web/` SPA; a token-free **cloudflared**
+  quick tunnel prints a public `…trycloudflare.com` URL.
 - **Backend swap:** `GEMMA_BACKEND=auto|transformers|echo|demo`.
-- **Reproducibility:** notebook generated from `src/` by `build_notebook.py`
+- **Reproducibility:** notebook generated from `src/` + `web/` by `build_notebook.py`
   (`%%writefile` cells) so notebook and repo never drift.
 
 ---

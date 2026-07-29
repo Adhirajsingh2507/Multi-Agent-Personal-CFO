@@ -19,8 +19,8 @@ function grp(n) {                       // Indian digit grouping
 const inr = (n) => '₹' + grp(n);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// Base path so the app works both at "/" (local) and mounted under "/cfo/" (Kaggle
-// behind a Gradio share tunnel). Endpoints are called relative to this.
+// Base path so the app works both at "/" (local) and when served under a sub-path
+// (e.g. behind a Kaggle cloudflared tunnel). Endpoints are called relative to this.
 const BASE = (location.pathname.endsWith('/')
   ? location.pathname.slice(0, -1)
   : location.pathname.replace(/\/[^/]*$/, ''));

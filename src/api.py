@@ -37,7 +37,13 @@ app = FastAPI(title="Multi-Agent Personal CFO", version="2.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
                    allow_headers=["*"])
 
-_WEB = os.path.join(os.path.dirname(__file__), "..", "web")
+# Locate the SPA: web/ sits beside src/ in the repo (../web), but in the flat
+# Kaggle notebook the modules and web/ live in the same dir (./web). Try both.
+_HERE = os.path.dirname(__file__)
+_WEB = os.environ.get("CFO_WEB_DIR") or next(
+    (p for p in (os.path.join(_HERE, "..", "web"), os.path.join(_HERE, "web"))
+     if os.path.isdir(p)),
+    os.path.join(_HERE, "..", "web"))
 
 
 # --- core ---

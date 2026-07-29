@@ -2,7 +2,7 @@
 
 > Gemma 4 12B-IT driving a custom 7-agent orchestrator with native function
 > calling, a deterministic Python finance engine, a Judge (Reflection) loop,
-> exposed via FastAPI and a Gradio UI.
+> exposed via a FastAPI backend that serves a single-page web app.
 
 ---
 
@@ -10,9 +10,9 @@
 
 ```mermaid
 flowchart TB
-    subgraph UI["Frontend — Gradio"]
-        CHAT["Chat: Ask your CFO"]
-        DASH["Dashboard tab<br/>CIBIL · Budget · Bills · Loans · Investments"]
+    subgraph UI["Frontend — SPA (web/)"]
+        CHAT["AI Advisor: Ask your CFO"]
+        DASH["Dashboard sections<br/>CIBIL · Budget · Bills · Loans · Investments"]
         PANEL["Live panel<br/>Agent trace · Judge status · Confidence · Risk badge"]
     end
 
@@ -69,7 +69,7 @@ flowchart TB
 ```mermaid
 sequenceDiagram
     actor User
-    participant UI as Gradio / FastAPI
+    participant UI as Web SPA / FastAPI
     participant ORCH as Orchestrator
     participant GEMMA as Gemma 4 12B
     participant AGENTS as Agents
@@ -157,7 +157,7 @@ flowchart TD
 flowchart LR
     subgraph L1["Presentation"]
         direction TB
-        G["Gradio UI"]
+        G["Web SPA (web/)"]
         RF["FastAPI REST"]
     end
     subgraph L2["Service"]
@@ -187,7 +187,7 @@ flowchart LR
 
 | Layer | Module(s) | Rule |
 |---|---|---|
-| Presentation | `app.py`, `api.py` | Render only — never compute |
+| Presentation | `web/`, `api.py` | Render only — never compute |
 | Service | `service.py` | One model instance; backend swap via `GEMMA_BACKEND` |
 | Reasoning | `orchestrator.py`, `judge.py` | LLM plans/explains; Judge validates with rules |
 | Skills | `agents.py` | Thin tools; decide *what*, not *the numbers* |

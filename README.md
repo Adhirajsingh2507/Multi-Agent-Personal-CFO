@@ -60,9 +60,8 @@ verdict**: the Judge flags a weak answer, requests a revision, and reports
 ## Architecture at a glance
 
 ```
-Frontend SPA (web/)  ─┐
-                      ├─►  FastAPI (api.py)  ─►  service.py (one loaded model)
-Gradio UI (app.py) ───┘                               │
+Frontend SPA (web/)  ──►  FastAPI (api.py)  ──►  service.py (one loaded model)
+                                                       │
                                                        ▼
                                      Orchestrator ◄──► Judge      (plan → act → reflect)
                                           │
@@ -78,7 +77,7 @@ Gradio UI (app.py) ───┘                               │
 
 | Layer | Module(s) | Rule |
 |---|---|---|
-| Presentation | `web/`, `api.py`, `app.py` | Render only — never compute |
+| Presentation | `web/`, `api.py` | Render only — never compute |
 | Service | `service.py` | One model instance; backend swap via `GEMMA_BACKEND` |
 | Reasoning | `orchestrator.py`, `judge.py` | LLM plans/explains; Judge validates with rules |
 | Skills | `agents.py` | Thin tools — decide *what*, not *the numbers* |
@@ -95,7 +94,6 @@ The 7 agents: **Budget · Bills · Loan · Fraud · Affordability · Investment 
 ```
 src/                     Python backend (core has zero third-party deps)
   api.py                 FastAPI app + REST endpoints + serves web/
-  app.py                 Gradio UI (in-process fallback, no tunnel needed)
   service.py             Shared singleton — loads the model once
   orchestrator.py        Plan → ReAct → Reflection loop
   judge.py               Rule-based Judge (split verdict)
@@ -168,10 +166,19 @@ On a GPU host (Kaggle T4 ×2 / Colab) it loads **Gemma 4 12B-IT** — 4-bit NF4
 bitsandbytes is unhealthy. Always the `-it` checkpoint, never the base model.
 
 ### Kaggle
-`notebooks/multi_agent_cfo_kaggle.ipynb` is the submission notebook;
-`notebooks/build_notebook.py` regenerates it from `src/` + `web/` so the
-notebook and source never drift. The public demo URL uses cloudflared
-(token-free, downloaded in the notebook).
+`notebooks/multi_agent_cfo_kaggle.ipynb` is the submission notebook — fully
+self-contained (every `src/` module and the `web/` SPA are written to disk via
+`%%writefile`). `notebooks/build_notebook.py` regenerates it from `src/` + `web/`
+so the notebook and source never drift.
+
+To run it:
+
+1. Upload the notebook to Kaggle (or open it there).
+2. **Settings:** GPU accelerator **T4 ×2** (or L4 ×4), **Internet ON**, and
+   accept the Gemma 4 license at `kaggle.com/models/google/gemma-4`.
+3. **Run all.** The final section launches the FastAPI SPA and opens a
+   token-free **cloudflared** quick tunnel, printing a public
+   `…trycloudflare.com` URL — open it to use the live app (or record the demo).
 
 ---
 
