@@ -1,0 +1,21 @@
+# Vendored third-party skill repos (not part of this project)
+agent-skills/
+ui-ux-pro-max-skill/
+claude-marketplace/
+skills/
+bencium-claude-code-design-skill/
+claude/
+
+# Local tooling config
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store

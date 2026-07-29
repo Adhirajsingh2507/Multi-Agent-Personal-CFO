@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Agent Personal CFO — Architecture</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  :root { --bg:#0b0f19; --card:#131a2a; --ink:#e8ecf4; --muted:#9aa5b8; --line:#243049; --accent:#6366f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  header { padding:36px 24px 8px; max-width:1000px; margin:0 auto; }
+  h1 { font-size:30px; margin:0 0 6px; letter-spacing:-.02em; }
+  header p { color:var(--muted); margin:0; max-width:70ch; }
+  main { max-width:1000px; margin:0 auto; padding:16px 24px 60px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px;
+            padding:20px 22px; margin:22px 0; overflow-x:auto; }
+  h2 { font-size:19px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 14px; }
+  .mermaid { background:transparent; text-align:center; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th,td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#1b2338; }
+  code { background:#0e1526; padding:1px 6px; border-radius:5px; font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Multi-Agent Personal CFO — Architecture</h1>
+  <p>Gemma 4 12B-IT driving a custom 7-agent orchestrator with native function
+  calling, a deterministic Python finance engine, and a Judge (Reflection) loop —
+  exposed via FastAPI and a Gradio UI.</p>
+</header>
+<main>
+
+<section>
+  <h2>1 · System overview</h2>
+  <p class="sub">UI → API → shared service → orchestrator → agents → deterministic engine → Gemma 4.</p>
+  <pre class="mermaid">
+flowchart TB
+  subgraph UI["Frontend — Gradio"]
+    CHAT["Chat: Ask your CFO"]
+    DASH["Dashboard tab"]
+    PANEL["Live panel: trace / judge / confidence / risk"]
+  end
+  subgraph API["Backend — FastAPI"]
+    ADV["POST /advise"]
+    DBD["GET /dashboard"]
+    HLT["GET /health"]
+  end
+  SVC["service.py — shared singleton, one loaded model"]
+  subgraph CORE["Agentic core"]
+    ORCH["Finance Orchestrator: Plan to ReAct to Reflection"]
+    JUDGE["Judge Agent: rule-based Reflection"]
+  end
+  subgraph AGENTS["7 specialist agents (Gemma tools)"]
+    A1["Budget"]
+    A2["Bills"]
+    A3["Loan"]
+    A4["Fraud"]
+    A5["Affordability"]
+    A6["Investment"]
+    A7["Tax"]
+  end
+  ENG["finance_engine.py — DETERMINISTIC math, no LLM"]
+  DATA["mock_data.py — profile, txns, bills, investments, fraud intel"]
+  LLM["llm.py — Gemma 4 client, 4-bit, tool-call parser"]
+  GEMMA["Gemma 4 12B-IT on Kaggle T4 x2"]
+
+  CHAT --> SVC
+  DASH --> SVC
+  ADV --> SVC
+  DBD --> SVC
+  HLT --> SVC
+  SVC --> ORCH
+  ORCH <--> JUDGE
+  ORCH -->|function calls| AGENTS
+  AGENTS --> ENG
+  ENG --> DATA
+  ORCH -->|prompts| LLM
+  LLM --> GEMMA
+  ORCH -->|trace + verdict| PANEL
+  </pre>
+</section>
+
+<section>
+  <h2>2 · One query, end to end</h2>
+  <p class="sub">Plan → Act → Reflect (bounded ≤ 2) → Synthesise.</p>
+  <pre class="mermaid">
+sequenceDiagram
+  actor User
+  participant UI as Gradio / FastAPI
+  participant ORCH as Orchestrator
+  participant GEMMA as Gemma 4 12B
+  participant AGENTS as Agents
+  participant ENG as finance_engine
+  participant JUDGE as Judge
+
+  User->>UI: Can I afford an iPhone for Rs.90,000?
+  UI->>ORCH: advise(query)
+  Note over ORCH,GEMMA: PLAN / ACT (ReAct)
+  ORCH->>GEMMA: query + 7 tool schemas
+  GEMMA-->>ORCH: tool_calls [check_affordability, evaluate_loan]
+  loop each selected agent
+    ORCH->>AGENTS: run_agent(name, args)
+    AGENTS->>ENG: deterministic math
+    ENG-->>AGENTS: numbers
+    AGENTS-->>ORCH: finding + summary
+  end
+  Note over ORCH,JUDGE: REFLECT (bounded)
+  ORCH->>JUDGE: evaluate(findings)
+  JUDGE-->>ORCH: response_ok, transaction_safe, risk, advisories
+  alt revision_suggested and iterations remain
+    ORCH->>GEMMA: re-plan with advisories fed back
+  end
+  Note over ORCH,GEMMA: SYNTHESISE
+  ORCH->>GEMMA: write explainable answer
+  GEMMA-->>ORCH: clean prose
+  ORCH-->>UI: answer + confidence + trace + verdict
+  UI-->>User: recommendation + live agent trace
+  </pre>
+</section>
+
+<section>
+  <h2>3 · The Judge — split verdict (Reflection)</h2>
+  <p class="sub">Answer quality and purchase safety are judged separately.</p>
+  <pre class="mermaid">
+flowchart TD
+  F["Agent findings"] --> J{"Judge evaluate"}
+  J --> R1{"Loan EMI over 40 percent of income?"}
+  J --> R2{"Purchase breaks emergency fund?"}
+  J --> R3{"Fraud risk HIGH or CRITICAL?"}
+  J --> R4{"Any agent actually ran?"}
+  R1 -->|yes| ADV["advisory: EMI flag"]
+  R2 -->|yes| ADV2["advisory: emergency-fund flag"]
+  R3 -->|yes| ADV3["advisory: fraud flag"]
+  R4 -->|no| INC["inconsistency: no findings"]
+  ADV --> OUT["Verdict"]
+  ADV2 --> OUT
+  ADV3 --> OUT
+  INC --> OUT
+  OUT --> V1["response_ok — answer quality"]
+  OUT --> V2["transaction_safe — purchase safety"]
+  OUT --> V3["risk_level: safe / caution / high"]
+  OUT --> V4["confidence — coverage based"]
+  OUT --> V5["revision_suggested — loop back"]
+  </pre>
+  <p class="sub"><b>Key point:</b> a correct “do NOT pay this scam” reply is
+  <code>response_ok = True</code> and <code>transaction_safe = False</code>.</p>
+</section>
+
+<section>
+  <h2>4 · Layered responsibilities</h2>
+  <pre class="mermaid">
+flowchart LR
+  G["Gradio UI"] --> S
+  RF["FastAPI REST"] --> S
+  S["service.py — singleton, swappable backend"] --> O["Orchestrator"]
+  O <--> JU["Judge"]
+  O --> AG["7 agents (tools)"]
+  AG --> FE["finance_engine — deterministic"]
+  FE --> MD["mock_data — AA / Plaid ready"]
+  O --> LB["llm.py"] --> GM["Gemma 4 12B-IT"]
+  </pre>
+  <table>
+    <tr><th>Layer</th><th>Module(s)</th><th>Rule</th></tr>
+    <tr><td>Presentation</td><td><code>app.py</code>, <code>api.py</code></td><td>Render only — never compute</td></tr>
+    <tr><td>Service</td><td><code>service.py</code></td><td>One model; swap via <code>GEMMA_BACKEND</code></td></tr>
+    <tr><td>Reasoning</td><td><code>orchestrator.py</code>, <code>judge.py</code></td><td>LLM plans/explains; Judge validates with rules</td></tr>
+    <tr><td>Skills</td><td><code>agents.py</code></td><td>Decide <i>what</i>, not the numbers</td></tr>
+    <tr><td>Computation</td><td><code>finance_engine.py</code></td><td>All math; <b>no LLM arithmetic</b></td></tr>
+    <tr><td>Data</td><td><code>mock_data.py</code></td><td>Mock now; real connectors are future work</td></tr>
+    <tr><td>Model</td><td><code>llm.py</code> + Gemma 4</td><td>Swappable client; 4-bit → fp16 fallback</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>5 · Model loading (Kaggle T4 x2)</h2>
+  <pre class="mermaid">
+flowchart TD
+  START["_ensure_loaded()"] --> RESET["clear CUDA cache, drop leaked residue"]
+  RESET --> CHK{"bitsandbytes healthy?"}
+  CHK -->|yes| Q4["4-bit NF4 ~7GB, device_map auto, max_memory"]
+  CHK -->|no| FP["fp16 sharded 12/12 across both T4s ~24GB"]
+  Q4 --> OK{"load ok?"}
+  OK -->|yes| DONE["load_mode = 4bit"]
+  OK -->|no| FP
+  FP --> DONE2["load_mode = fp16"]
+  DONE --> NOTE["same -it checkpoint, never the base model"]
+  DONE2 --> NOTE
+  </pre>
+</section>
+
+<section>
+  <h2>6 · Design patterns → research paper</h2>
+  <p class="sub">Grounded in <i>Agentic AI in Finance: A Comprehensive Overview</i> (Luqman et al.).</p>
+  <table>
+    <tr><th>Paper concept (§)</th><th>This system</th></tr>
+    <tr><td>Reflection (§4.1)</td><td>Judge Agent loop</td></tr>
+    <tr><td>Tool Use + Computation (§4.1 / §4.3)</td><td>Agents → deterministic <code>finance_engine</code></td></tr>
+    <tr><td>Planning (§4.1)</td><td>Orchestrator selecting agents</td></tr>
+    <tr><td>Multi-Agent Collaboration (§4.1)</td><td>The whole system</td></tr>
+    <tr><td>Reasoning · Memory · Tools (§4.2)</td><td>Gemma 4 · conversation context · agent tools</td></tr>
+    <tr><td>ReAct (§4.1)</td><td>Orchestrator plan→act loop</td></tr>
+    <tr><td>Risk: incorrect transactions (§5.2)</td><td>Deterministic math + Judge validation</td></tr>
+  </table>
+</section>
+
+</main>
+<script>
+  mermaid.initialize({ startOnLoad:true, theme:"dark",
+    themeVariables:{ fontSize:"14px", primaryColor:"#1b2338",
+      primaryBorderColor:"#6366f1", lineColor:"#5b6b8c", primaryTextColor:"#e8ecf4" }});
+</script>
+</body>
+</html>

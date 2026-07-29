@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CFO — Multi-Agent Personal Finance</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">CFO</div>
+      <div class="word">Personal CFO</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="toggleSidebar" title="Collapse sidebar" aria-label="Toggle sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div>
+        <div class="title" id="secTitle">Overview</div>
+        <div class="subtitle" id="secSub">Your financial position at a glance</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="status-dot" id="status"><span class="d"></span><span id="statusText">Connecting…</span></div>
+      <button class="btn" id="editBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Edit financial data
+      </button>
+      <div class="avatar" id="avatar">A</div>
+    </header>
+
+    <div class="content">
+      <div class="wrap">
+        <section class="section" id="sec-overview"></section>
+        <section class="section" id="sec-advisor"></section>
+        <section class="section" id="sec-cashflow"></section>
+        <section class="section" id="sec-bills"></section>
+        <section class="section" id="sec-loans"></section>
+        <section class="section" id="sec-investments"></section>
+        <section class="section" id="sec-cibil"></section>
+        <section class="section" id="sec-fraud"></section>
+        <section class="section" id="sec-profile"></section>
+        <section class="section" id="sec-settings"></section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit drawer -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h3>Edit financial data</h3>
+    <button class="iconbtn" id="drawerClose" aria-label="Close">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="drawer-tabs" id="drawerTabs"></div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<!-- Confirm modal -->
+<div class="modal-scrim" id="modalScrim">
+  <div class="modal">
+    <h3 id="modalTitle">Are you sure?</h3>
+    <p id="modalMsg"></p>
+    <div class="acts">
+      <button class="btn" id="modalCancel">Cancel</button>
+      <button class="btn danger" id="modalOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
