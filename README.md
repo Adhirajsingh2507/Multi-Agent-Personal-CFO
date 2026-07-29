@@ -30,6 +30,33 @@ request flow, Judge logic, layering, and model-loading strategy.
 
 ---
 
+## Screenshots
+
+### Overview dashboard
+Deterministic financial snapshot — income vs. expenses, spending breakdown,
+emergency-fund coverage, and CIBIL standing, all computed by `finance_engine.py`.
+
+![Overview dashboard](docs/screenshots/overview.png)
+
+### Cash flow
+![Cash flow](docs/screenshots/cashflow.png)
+
+### Loans & EMI
+![Loans and EMI](docs/screenshots/loans.png)
+
+### AI Advisor — the Judge / Reflection loop
+The right-hand panel shows the live agent trace and the Judge's **split
+verdict**: the Judge flags a weak answer, requests a revision, and reports
+`response_ok`, `transaction_safe`, risk level and confidence separately.
+
+![Judge and Reflection panel](docs/screenshots/advisor-judge.png)
+
+> Captured with the local **stub** backend (`GEMMA_BACKEND=stub`), so it runs
+> without a GPU — hence the `stub · online` status pill. On a GPU host the same
+> flow is driven by Gemma 4 12B-IT.
+
+---
+
 ## Architecture at a glance
 
 ```

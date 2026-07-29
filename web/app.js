@@ -147,7 +147,7 @@ RENDER.overview = () => {
       ${metric('Disposable', inr(d.budget.disposable), d.budget.disposable >= 0 ? statusPill('pos', 'Positive') : statusPill('neg', 'Negative'))}
       ${metric('Savings', inr(d.profile.savings_balance))}
       ${metric('CIBIL Score', d.cibil.score, statusPill(d.cibil.score >= 750 ? 'pos' : 'warn', d.cibil.band))}
-      ${metric('Emergency Fund', ef.months_covered != null ? ef.months_covered + ' mo' : '—', statusPill(efHealthy ? 'pos' : 'warn', efHealthy ? 'Healthy' : 'Attention'))}
+      ${metric('Emergency Fund', ef.months_covered != null ? ef.months_covered.toFixed(1) + ' mo' : '—', statusPill(efHealthy ? 'pos' : 'warn', efHealthy ? 'Healthy' : 'Attention'))}
     </div>
 
     <div class="section-h">Cash flow</div>
@@ -189,7 +189,7 @@ function emergencyCard(ef) {
       <div class="muted" style="font-size:12px">of ${inr(ef.recommended_minimum)} recommended</div>
     </div>
     <div class="track" style="margin-top:14px"><div class="fill ${cls}" style="width:${pct}%"></div></div>
-    <div class="foot muted" style="margin-top:9px;font-size:12px">${ef.months_covered ?? '—'} of 3 months of expenses covered</div>
+    <div class="foot muted" style="margin-top:9px;font-size:12px">${ef.months_covered != null ? ef.months_covered.toFixed(1) : '—'} of 3 months of expenses covered</div>
   </div>`;
 }
 function cibilCard(c) {
